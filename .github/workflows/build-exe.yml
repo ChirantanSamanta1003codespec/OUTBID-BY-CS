@@ -1,0 +1,65 @@
+name: Build Out Bid EXE
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Create Electron wrapper
+        shell: pwsh
+        run: |
+          npm init -y
+          npm install --save-dev electron electron-builder
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json','utf8'));
+            pkg.name = 'out-bid';
+            pkg.productName = 'Out Bid';
+            pkg.version = '1.0.0';
+            pkg.main = 'main.js';
+            pkg.build = {
+              appId: 'com.chirantansamanta.outbid',
+              productName: 'Out Bid',
+              files: ['main.js', 'www/**/*'],
+              win: { target: 'portable' }
+            };
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2));
+          "
+          @'
+          const { app, BrowserWindow } = require('electron');
+          const path = require('path');
+          app.whenReady().then(() => {
+            const win = new BrowserWindow({
+              width: 1280,
+              height: 820,
+              minWidth: 900,
+              minHeight: 600,
+              autoHideMenuBar: true,
+              webPreferences: { contextIsolation: true, nodeIntegration: false }
+            });
+            win.loadFile(path.join(__dirname, 'www/index.html'));
+          });
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          '@ | Set-Content -Path main.js
+
+      - name: Build Portable EXE
+        run: npx electron-builder --win portable
+
+      - name: Upload EXE Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OutBid-Windows-EXE
+          path: dist/*.exe
