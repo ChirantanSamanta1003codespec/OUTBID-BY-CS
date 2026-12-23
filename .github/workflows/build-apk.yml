@@ -1,15 +1,3 @@
-Execution failed for task ':app:validateSigningDebug'.
-> Keystore file '.../project/debug.keystore' not found for signing config 'debugConfig'.
-```[cite: 15]
-
-Because `out-bid.zip` didn't include a `debug.keystore` file inside the project folder, Gradle couldn't sign the debug APK. We can simply tell GitHub Actions to **generate a standard `debug.keystore` right before building**.
-
-### Fix: Update `.github/workflows/build-apk.yml`
-1. In your GitHub repo, open **`.github/workflows/build-apk.yml`**.
-2. Click the **pencil icon** (Edit this file).
-3. Replace everything with this updated code:
-
-```yaml
 name: Build Out Bid APK
 
 on:
@@ -57,11 +45,6 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: OutBid-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
